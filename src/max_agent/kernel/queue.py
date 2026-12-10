@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from max_agent.db.models import TaskRow
 from max_agent.kernel.lease import active_inflight_count
 from max_agent.kernel.timeutil import as_utc
-from max_agent.models.enums import TaskStatus
+from max_agent.models.enums import TaskStatus, WorkerKind
 
 
 @dataclass(frozen=True)
@@ -58,7 +58,8 @@ def pick_next(
     if active_inflight_count(session, now) >= policy.max_concurrency:
         return QueuePick(None, "concurrency")
     query = session.query(TaskRow).filter(
-        TaskRow.status.in_([TaskStatus.READY.value, TaskStatus.RETRY_WAIT.value])
+        TaskRow.status.in_([TaskStatus.READY.value, TaskStatus.RETRY_WAIT.value]),
+        TaskRow.worker_kind != WorkerKind.DSH_CSV.value,
     )
     if created_by is not None:
         query = query.filter(TaskRow.created_by == created_by)

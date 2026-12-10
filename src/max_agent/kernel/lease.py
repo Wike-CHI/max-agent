@@ -25,7 +25,7 @@ from max_agent.kernel.mutate import cas_update, transition_task
 from max_agent.kernel.readmodel import task_to_read
 from max_agent.kernel.retry import backoff_delay_seconds
 from max_agent.kernel.timeutil import as_utc
-from max_agent.models.enums import AttemptStatus, EventType, FailureClass, TaskStatus
+from max_agent.models.enums import AttemptStatus, EventType, FailureClass, TaskStatus, WorkerKind
 from max_agent.models.schemas import ScheduleRequest, TaskRead
 from max_agent.policy.approval import approval_hold
 
@@ -307,11 +307,16 @@ def claim_in_session(
     backoff_base_seconds: float,
     backoff_cap_seconds: float,
     max_concurrency: int = 1,
+    local_dsh_dispatch: bool = False,
 ) -> AttemptClaim | TaskRead:
     """Commit-ready claim. Caller must commit before worker.run()."""
     from max_agent.kernel.dag import deps_satisfied
 
     row = _load(session, task_id, skip_locked=True)
+    requested_kind = req.worker_kind or row.worker_kind
+    if WorkerKind.DSH_CSV in (row.worker_kind, requested_kind):
+        if not local_dsh_dispatch or row.worker_kind != requested_kind:
+            raise ValueError("DSH CSV tasks require their bound local Host dispatch")
     status = TaskStatus(row.status)
     if status in _TERMINAL_SCHEDULE:
         raise ValueError(f"cannot schedule terminal task status={status}")
