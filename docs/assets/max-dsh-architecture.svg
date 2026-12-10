@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 218" role="img" aria-labelledby="title">
+  <title id="title">DSH executes, the bridge correlates, and MAX verifies and records the task outcome</title>
+  <rect width="840" height="218" rx="16" fill="#101827"/>
+  <g fill="#24334c" stroke="#7590b5">
+    <rect x="20" y="32" width="220" height="145" rx="12"/>
+    <rect x="310" y="32" width="220" height="145" rx="12"/>
+    <rect x="600" y="32" width="220" height="145" rx="12"/>
+  </g>
+  <g fill="#fff" font-family="system-ui,sans-serif" text-anchor="middle">
+    <text x="130" y="68" font-size="20">DSH Web Host</text>
+    <text x="420" y="68" font-size="20">MAX DSH bridge</text>
+    <text x="710" y="68" font-size="20">MAX</text>
+    <g font-size="15">
+      <text x="130" y="110">Execute and produce CSV</text>
+      <text x="420" y="110">Correlate and recover receipts</text>
+      <text x="710" y="110">Verify CSV and settle attempt</text>
+    </g>
+    <g fill="#b9d4fa" font-size="14">
+      <text x="130" y="150">DSH session state</text>
+      <text x="420" y="150">Private bridge state</text>
+      <text x="710" y="150">SQLite task and Journal state</text>
+      <text x="420" y="202">Candidate artifact and dispatch binding flow toward MAX</text>
+    </g>
+  </g>
+  <path d="M250 104h50m-8-7 8 7-8 7m248-7h50m-8-7 8 7-8 7" fill="none" stroke="#b9d4fa" stroke-width="2"/>
+</svg>
