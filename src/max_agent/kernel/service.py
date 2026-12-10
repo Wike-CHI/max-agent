@@ -9,6 +9,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from max_agent.db.models import TaskRow, utcnow
+from max_agent.kernel.csv_acceptance import criteria_revision, expected_csv_rows
 from max_agent.kernel.dag import assert_acyclic, dependency_edges, deps_satisfied
 from max_agent.kernel.economics import build_trace, compute_metrics
 from max_agent.kernel.errors import LeaseHeldError
@@ -104,7 +105,10 @@ class TaskService:
         edges = dependency_edges(self.session)
         edges[task_id] = [str(item) for item in data.dependencies]
         assert_acyclic(edges)
-        row = self._insert_new(task_id, data, [str(item) for item in data.dependencies], created_by=created_by)
+        row = self._insert_new(
+            task_id, data, [str(item) for item in data.dependencies],
+            created_by=created_by, revision=self._validated_revision(data.acceptance_criteria),
+        )
         self.session.flush()
         self._apply_initial_status(row)
         self.session.flush()
@@ -148,10 +152,13 @@ class TaskService:
         edges.update(resolved)
         assert_acyclic(edges)
 
+        revisions = {node.key: self._validated_revision(node.acceptance_criteria) for node in nodes}
         rows: list[TaskRow] = []
         for node in nodes:
             task_id = key_to_id[node.key]
-            rows.append(self._insert_new(task_id, node.to_create(), resolved[task_id], created_by=created_by))
+            rows.append(self._insert_new(
+                task_id, node.to_create(), resolved[task_id], created_by=created_by, revision=revisions[node.key],
+            ))
         self.session.flush()
         for row in rows:
             self._apply_initial_status(row)
@@ -334,8 +341,15 @@ class TaskService:
         replay.idempotent_replay = True
         return replay
 
+    @staticmethod
+    def _validated_revision(criteria: list[str]) -> str | None:
+        revision = criteria_revision(criteria)
+        if revision is not None:
+            expected_csv_rows(criteria)
+        return revision
+
     def _insert_new(
-        self, task_id: str, data: TaskCreate, dependencies: list[str], *, created_by: str
+        self, task_id: str, data: TaskCreate, dependencies: list[str], *, created_by: str, revision: str | None
     ) -> TaskRow:
         budget = data.budget
         timeout = data.timeout_seconds if data.timeout_seconds is not None else budget.timeout_seconds
@@ -378,6 +392,7 @@ class TaskService:
                 "budget_ceilings": ceilings_payload(budget.ceilings),
                 "max_cost_units": budget.max_cost_units,
                 "dependencies": list(dependencies),
+                **({"criteria_revision": revision} if revision is not None else {}),
             },
         )
         return row

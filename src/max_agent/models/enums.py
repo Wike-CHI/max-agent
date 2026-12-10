@@ -59,6 +59,8 @@ class EventType(StrEnum):
     ATTEMPT_FINISHED = "attempt_finished"
     TOOL_CALL = "tool_call"
     VERIFICATION = "verification"
+    ARTIFACT_READY = "artifact_ready"
+    DSH_ATTEMPT_BOUND = "dsh_attempt_bound"
     WORKER_OUTPUT = "worker_output"
     ERROR = "error"
     CANCELLED = "cancelled"
@@ -96,3 +98,4 @@ class WorkerKind(StrEnum):
     MOCK = "mock"
     LOCAL_CODE = "local_code"
     CLI = "cli"
+    DSH_CSV = "dsh_csv"

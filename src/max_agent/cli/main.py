@@ -463,5 +463,13 @@ def mcp_cmd() -> None:
     serve_stdio()
 
 
+@app.command("dsh-attempt", hidden=True)
+def dsh_attempt_cmd() -> None:
+    """One local, operation-scoped exchange with the trusted DSH Host plugin."""
+    from max_agent.workers.dsh_csv import serve_local_attempt
+
+    serve_local_attempt()
+
+
 if __name__ == "__main__":
     app()
