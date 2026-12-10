@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from max_agent.kernel.csv_acceptance import CSV_CRITERION
 from max_agent.models.schemas import VerificationResult, WorkerResult
 from max_agent.workers.cli_adapter import require_real_worker
 
@@ -14,6 +15,8 @@ def verify(
     acceptance_criteria: list[str],
     worker_result: WorkerResult,
     payload: dict[str, Any] | None = None,
+    *,
+    csv_check: tuple[bool, str] | None = None,
 ) -> VerificationResult:
     """MVP verifier.
 
@@ -37,7 +40,10 @@ def verify(
     criteria = list(acceptance_criteria) if acceptance_criteria else ["worker_ok"]
 
     for crit in criteria:
-        ok, detail = _check_one(crit, worker_result, blob, payload)
+        if crit.strip().startswith(CSV_CRITERION):
+            ok, detail = csv_check or (False, "requires a bound CSV artifact")
+        else:
+            ok, detail = _check_one(crit, worker_result, blob, payload)
         checks.append({"criterion": crit, "passed": ok, "detail": detail})
         if not ok:
             all_passed = False
