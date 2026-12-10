@@ -5,6 +5,7 @@ from __future__ import annotations
 import time
 from typing import Any
 
+from max_agent.kernel.csv_acceptance import CSV_SUBMISSION, bind_csv_artifact
 from max_agent.models.enums import WorkerKind
 from max_agent.models.schemas import WorkerResult
 from max_agent.workers.base import Worker, WorkerContext
@@ -92,6 +93,12 @@ class MockWorker(Worker):
         for k, v in ctx.payload.items():
             if k not in outputs:
                 outputs[k] = v
+        csv_text = ctx.payload.get("csv_artifact_text")
+        if ctx.attempt_id and ctx.criteria_revision and isinstance(csv_text, str):
+            outputs[CSV_SUBMISSION] = bind_csv_artifact(
+                task_id=ctx.task_id, attempt_id=ctx.attempt_id,
+                criteria_revision=ctx.criteria_revision, text=csv_text,
+            )
 
         return WorkerResult(
             ok=True,

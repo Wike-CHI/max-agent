@@ -272,13 +272,11 @@ def build_trace(session: Session, row: TaskRow) -> TaskTrace:
     if verifications:
         for event in verifications:
             payload = dict(event.payload or {})
+            detail = {"passed": payload.get("passed"), "message": event.message}
+            if "criteria_revision" in payload:
+                detail.update(payload)
             chain.append(
-                EvidenceLink(
-                    kind="verification",
-                    ref=str(event.id),
-                    marker="recorded",
-                    detail={"passed": payload.get("passed"), "message": event.message},
-                )
+                EvidenceLink(kind="verification", ref=str(event.id), marker="recorded", detail=detail)
             )
     else:
         chain.append(EvidenceLink(kind="verification", ref=None, marker=UsageMarker.UNKNOWN.value))

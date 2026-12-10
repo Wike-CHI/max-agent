@@ -19,6 +19,9 @@ class WorkerContext:
     timeout_seconds: int = 300
     # callback to journal tool calls without coupling to DB
     on_tool_call: Callable[[str, dict[str, Any]], None] | None = None
+    # Set for versioned artifact acceptance. Other worker calls use the original context.
+    attempt_id: str | None = None
+    criteria_revision: str | None = None
 
 
 class Worker(ABC):

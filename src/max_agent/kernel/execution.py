@@ -9,11 +9,18 @@ from typing import Any, Callable
 from sqlalchemy.orm import Session, sessionmaker
 
 from max_agent.db.models import TaskAttemptRow, TaskRow, utcnow
+from max_agent.kernel.csv_acceptance import (
+    CSV_SUBMISSION,
+    CSV_VALIDATOR,
+    check_csv_artifact,
+    criteria_revision,
+    expected_csv_rows,
+)
 from max_agent.kernel.dag import wake_satisfied
 from max_agent.kernel.economics import assess_budget
 from max_agent.kernel.errors import IrreversibleOpError, StaleFenceError
 from max_agent.kernel.journal import Journal
-from max_agent.kernel.lease import AttemptClaim, select_task_for_finalize
+from max_agent.kernel.lease import AttemptClaim, lease_expired, select_task_for_finalize
 from max_agent.kernel.mutate import transition_task
 from max_agent.kernel.queue import QueuePolicy, pick_next
 from max_agent.kernel.readmodel import task_to_read
@@ -76,6 +83,7 @@ def execute_claim(
         tool_calls.append({"tool": name, "args": args})
         _journal_tool(session_factory, claim, name, args)
 
+    revision = criteria_revision(claim.acceptance_criteria)
     ctx = WorkerContext(
         task_id=claim.task_id,
         goal=claim.goal,
@@ -83,6 +91,8 @@ def execute_claim(
         payload=dict(claim.payload),
         timeout_seconds=claim.timeout_seconds,
         on_tool_call=on_tool,
+        attempt_id=claim.attempt_id if revision is not None else None,
+        criteria_revision=revision,
     )
     box: dict[str, Any] = {}
 
@@ -192,6 +202,39 @@ def finalize_in_session(
 
     journal = Journal(session)
     attempt_row = session.get(TaskAttemptRow, claim.attempt_id)
+    criteria = list(row.acceptance_criteria or [])
+    revision = criteria_revision(criteria)
+    if revision != criteria_revision(claim.acceptance_criteria):
+        raise StaleFenceError("CSV acceptance criteria changed since the attempt was claimed")
+    csv_check = None
+    artifact_evidence: dict[str, Any] = {}
+    if revision is not None:
+        if (
+            attempt_row is None
+            or attempt_row.task_id != row.id
+            or attempt_row.attempt_no != row.attempts
+            or attempt_row.fencing_token != claim.fencing_token
+            or attempt_row.lease_owner != claim.lease_owner
+            or attempt_row.status != AttemptStatus.RUNNING.value
+            or lease_expired(row, now)
+        ):
+            raise StaleFenceError("CSV artifact requires the current active attempt")
+        digest, passed, detail = check_csv_artifact(
+            result.outputs.get(CSV_SUBMISSION),
+            task_id=row.id,
+            attempt_id=attempt_row.id,
+            revision=revision,
+            expected=expected_csv_rows(criteria),
+        )
+        csv_check = passed, detail
+        artifact_evidence = {
+            "task_id": row.id,
+            "attempt_id": attempt_row.id,
+            "attempt": attempt_row.attempt_no,
+            "artifact_digest": digest,
+            "criteria_revision": revision,
+        }
+
     reading, stamp = _usage_stamp(claim, result, attempt_row)
     journal.append(
         claim.task_id,
@@ -246,7 +289,9 @@ def finalize_in_session(
         return task_to_read(row)
 
     row = transition_task(session, row, TaskStatus.VERIFYING, "verifying acceptance criteria", journal=journal)
-    verdict = verify(list(row.acceptance_criteria or []), result, payload=dict(row.worker_payload or {}))
+    if artifact_evidence.get("artifact_digest") is not None:
+        journal.append(row.id, EventType.ARTIFACT_READY, "CSV artifact bound to attempt", artifact_evidence)
+    verdict = verify(criteria, result, payload=dict(row.worker_payload or {}), csv_check=csv_check)
     if (
         verdict.passed
         and require_real_worker(claim.payload)
@@ -268,6 +313,13 @@ def finalize_in_session(
             }
         )
     failure_class = None if verdict.passed else FailureClass.VERIFICATION
+    if artifact_evidence:
+        artifact_evidence = {
+            **artifact_evidence,
+            "validator": CSV_VALIDATOR,
+            "verified_at": utcnow().isoformat(),
+            "report_id": f"max-verification:{claim.attempt_id}",
+        }
     journal.append(
         claim.task_id,
         EventType.VERIFICATION,
@@ -276,6 +328,7 @@ def finalize_in_session(
             "passed": verdict.passed,
             "checks": verdict.checks,
             "failure_class": failure_class.value if failure_class else None,
+            **artifact_evidence,
         },
     )
     if verdict.passed:
