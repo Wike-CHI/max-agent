@@ -1,10 +1,14 @@
 # MAX-Agent
 
-Task-centric personal agent scheduler kernel.
+MAX is a task-centric control plane for verifiable agent execution. It persists tasks, schedules worker attempts, and records the evidence behind each outcome.
 
-**Task First, Agent as Worker.**
+## MAX × DSH
 
-以任务为中心的个人 Agent 调度内核：任务由调用方创建并持久化，Worker 负责执行，可验证、可恢复、可审计。
+DSH Web Host executes a CSV task and returns a candidate artifact. MAX binds it to the active attempt, verifies the CSV bytes against the task criteria, and records the outcome in its SQLite Journal. Persisted dispatch state supports recovery when create or prompt receipts are lost.
+
+[![Architecture of the MAX and DSH integration](docs/assets/max-dsh-architecture.svg)](docs/max-dsh-architecture.md)
+
+Start with the [Quick Start](docs/max-dsh-quickstart.md) and [two-attempt demo](docs/max-dsh-demo.md). The recorded Host regressions used a synthetic provider on Linux. See the [evidence and validation scope](docs/max-dsh-evidence.md) and [Unreleased notes](docs/max-dsh-release-notes.md).
 
 ## Requirements
 
