@@ -35,6 +35,7 @@ import {
   type Task,
   type Trace,
 } from "./model";
+import { TaskMonitor } from "./TaskMonitor";
 import "./style.css";
 function Badge({ status }: { status: string }) {
   return (
@@ -463,7 +464,7 @@ function Detail({
   disconnect: (message?: string) => void;
   close: () => void;
 }) {
-  const [tab, setTab] = useState("overview");
+  const [tab, setTab] = useState("monitor");
   const [data, setData] = useState<{
     status: Status;
     trace: Trace;
@@ -608,7 +609,11 @@ function Detail({
         ) : task && data ? (
           <>
             <div className="detail-title">
-              <Badge status={task.status} />
+              {tab === "monitor" ? (
+                <span className="badge">实时监控</span>
+              ) : (
+                <Badge status={task.status} />
+              )}
               <h2 id="detail-title">{task.goal}</h2>
               <code>{task.id}</code>
               <div className="detail-meta">
@@ -618,12 +623,15 @@ function Detail({
                 </span>
                 <span>
                   <Clock3 size={14} />
-                  {dateTime(task.updated_at)}
+                  {tab === "monitor"
+                    ? "状态见实时快照"
+                    : dateTime(task.updated_at)}
                 </span>
               </div>
             </div>
             <div className="tabs" role="tablist" aria-label="任务详情视图">
               {[
+                ["monitor", "时间线"],
                 ["overview", "概览"],
                 ["events", "事件记录"],
                 ["evidence", "验证与证据"],
@@ -640,7 +648,18 @@ function Detail({
               ))}
             </div>
             <div className="detail-body" role="tabpanel">
-              {tab === "overview" ? (
+              <div hidden={tab !== "monitor"}>
+                <TaskMonitor
+                  active={tab === "monitor"}
+                  id={id}
+                  token={token}
+                  disconnect={disconnect}
+                  openTask={(taskId) => {
+                    window.location.hash = `task=${encodeURIComponent(taskId)}`;
+                  }}
+                />
+              </div>
+              {tab === "monitor" ? null : tab === "overview" ? (
                 <>
                   <div className="metric-grid">
                     <div>
