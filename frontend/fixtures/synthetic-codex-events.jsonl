@@ -1,0 +1,11 @@
+{"type":"thread.started","thread_id":"synthetic-codex-001"}
+{"type":"turn.started"}
+{"type":"item.started","item":{"id":"item_0","type":"todo_list","items":[{"text":"Freeze baseline","completed":false},{"text":"Implement selected page","completed":false}]}}
+{"type":"item.started","item":{"id":"item_1","type":"command_execution","status":"in_progress","command":"synthetic withheld command"}}
+{"type":"item.completed","item":{"id":"item_1","type":"command_execution","status":"completed","exit_code":0,"aggregated_output":"synthetic withheld output"}}
+{"type":"item.updated","item":{"id":"item_0","type":"todo_list","items":[{"text":"Freeze baseline","completed":true},{"text":"Implement selected page","completed":false},{"text":"Independent verification","completed":false}]}}
+{"type":"item.completed","item":{"id":"item_2","type":"reasoning","text":"synthetic withheld reasoning"}}
+{"type":"item.started","item":{"id":"item_3","type":"command_execution","status":"in_progress","command":"synthetic withheld command"}}
+{"type":"item.completed","item":{"id":"item_3","type":"command_execution","status":"failed","exit_code":1}}
+{"type":"item.updated","item":{"id":"item_0","type":"todo_list","items":[{"text":"Freeze baseline","completed":true},{"text":"Implement selected page","completed":true},{"text":"Independent verification","completed":false}]}}
+{"type":"turn.completed","usage":{"input_tokens":2400,"cached_input_tokens":800,"output_tokens":210}}

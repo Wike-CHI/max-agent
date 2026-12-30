@@ -36,6 +36,7 @@ import {
   type Trace,
 } from "./model";
 import { TaskMonitor } from "./TaskMonitor";
+import { CodexReplay } from "./CodexReplayPanel";
 import "./style.css";
 function Badge({ status }: { status: string }) {
   return (
@@ -65,6 +66,7 @@ function Empty({
 }
 function App() {
   const [token, setToken] = useState("");
+  const [showReplay, setShowReplay] = useState(false);
   const [notice, setNotice] = useState("");
   const [session, setSession] = useState(0);
   function disconnect(message = "") {
@@ -72,8 +74,14 @@ function App() {
     setNotice(message);
     setSession((s) => s + 1);
   }
+  if (showReplay) return <CodexReplay onBack={() => setShowReplay(false)} />;
   return token ? (
-    <Console key={session} token={token} disconnect={disconnect} />
+    <Console
+      key={session}
+      token={token}
+      disconnect={disconnect}
+      openReplay={() => setShowReplay(true)}
+    />
   ) : (
     <div className="connect-shell">
       <div className="connect-brand">
@@ -124,6 +132,9 @@ function App() {
             连接控制台 <ArrowRight size={16} />
           </button>
         </form>
+        <button className="replay-entry" onClick={() => setShowReplay(true)}>
+          <Activity size={15} /> Codex 本地事件回放（无需连接 API）
+        </button>
         <p className="security-note">
           <ShieldCheck size={15} />
           令牌仅保存在当前页面内存中，不会写入浏览器存储。
@@ -138,9 +149,11 @@ function App() {
 function Console({
   token,
   disconnect,
+  openReplay,
 }: {
   token: string;
   disconnect: (message?: string) => void;
+  openReplay: () => void;
 }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("");
@@ -233,6 +246,13 @@ function Console({
           <Layers3 size={18} />
           任务控制台
           <ChevronRight size={15} />
+        </button>
+        <button
+          className="nav-item replay-nav"
+          onClick={openReplay}
+          aria-label="Codex 事件回放"
+        >
+          <Activity size={18} /> Codex 事件回放
         </button>
         <div className="sidebar-bottom">
           <div className="mode">
