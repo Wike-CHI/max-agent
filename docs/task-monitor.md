@@ -32,8 +32,24 @@ Uses a loopback fixture API and mock data only. Set MAX_MONITOR_BROWSER to an in
 ## Deferred intentionally
 
 - Persistent plan groups, explicit weights and multi-root project aggregation.
-- Native Codex adapter / DSH adapter and real process events.
+- Live native Codex adapter / DSH adapter and real process events (P1 local event replay below).
 - Actual historical runtime model or ETA, budget rollups, SSE and control operations.
 - No claim that an existing Codex desktop session can be attached to the Monitor.
 
 The next increment should translate authorized Codex structured events to MAX's existing Task/Attempt/Journal/Verification contract outside the visual component. Test this on replay/mock first; authenticate and launch a live task only with the appropriate user authorization.
+
+## P1: local Codex CLI event replay
+
+From the Console connection screen or the navigation, choose **Codex 本地事件回放** and select a previously recorded, single invocation `codex exec --json` stdout JSONL file. No API credential is needed for this local view. A fixture is available at `frontend/fixtures/synthetic-codex-events.jsonl` for preview; no model invocation is needed. Re-selecting a saved snapshot replaces the previous observation rather than adding usage again.
+
+The adapter accepts a bounded, single thread / single turn stream with the public documented event types ([CLI structured output](https://developers.openai.com/blog/eval-skills), [event schema](https://github.com/openai/codex/blob/main/sdk/typescript/src/events.ts), [item schema](https://github.com/openai/codex/blob/main/sdk/typescript/src/items.ts)). A CLI todo list is an agent-reported plan, not proof of acceptance. The latest complete list is shown; changed plan membership increments the observed plan revision. Each operation identifier is counted once, a known nonzero command exit code is failed, an absent successful outcome remains unresolved, and a completed turn never marks any MAX task as verified. Missing usage remains unknown; no throughput, ETA or price is guessed. A malformed complete line is rejected, and a partial tail cannot be presented as a completed turn. Top-level errors are observations, not by themselves a final turn verdict.
+
+The file is read only in browser memory; the adapter retains only the selected structured progress fields and bounded human-visible plan labels. It does not retain raw messages (including reasoning), command/output content, tool arguments, paths, or raw error messages. No file data is transmitted, stored, or inserted into MAX's Journal by this slice. The view is a snapshot, not a live connection, and does not interpret private desktop session-log formats.
+
+Validation after building the Console:
+
+```powershell
+uv run --no-project --with playwright python scripts/verify_codex_replay_ui.py
+```
+
+Replay fixtures cover success, failure, incomplete data, repeated terminal records, shared item identifiers, revision changes, and unknown usage. The original P0 browser smoke can also be rerun independently. The next bounded integration is ingestion of explicitly authorized live stdout events from a MAX-managed Codex run into separate Attempt observation records. Independent MAX verification remains the only completion authority; do not infer live desktop attachment from the offline adapter.
